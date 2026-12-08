@@ -166,14 +166,20 @@ export function applyImport(S: State, kind: ImportKind, rows: Row[], courseId = 
   } else {
     const c = S.courses.find((x) => x.id === courseId);
     if (!c) throw new Error('Open a course before importing its topics.');
+    // A file that names exactly one course, different from the open one, is treated as this course's topics.
+    const names = new Set(rows.map((r) => lc(field(r, 'Course'))).filter(Boolean));
+    const matchesOpen = names.has(lc(c.name));
+    const otherName = !matchesOpen && names.size === 1 ? [...names][0] : '';
     for (const row of rows) {
       const rowCourse = field(row, 'Course');
-      if (rowCourse && lc(rowCourse) !== lc(c.name)) {
+      if (!otherName && rowCourse && lc(rowCourse) !== lc(c.name)) {
         skipped++;
         continue;
       }
       if (upsertTopic(S, c, row, '', ['Trainer Name', 'Trainer'])) count++;
     }
+    if (!count && skipped)
+      throw new Error(`None of the ${skipped} rows are for "${c.name}". The CSV's Course column names ${names.size} other courses. Use Import Curriculum on the Courses page, or change the Course column.`);
   }
 
   if (!count) throw new Error('No valid records were found. Check the CSV column names and required values.');
