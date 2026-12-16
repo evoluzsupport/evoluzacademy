@@ -259,6 +259,11 @@ export function PortalProvider({ children }: { children: ReactNode }) {
         }
         if (!p.pending) adopt(await loadRemote());
         noteAccess(p.id, p.pending);
+        // record a fresh sign-in, not a page reload
+        if (sessionStorage.getItem('evoluzSigningIn')) {
+          sessionStorage.removeItem('evoluzSigningIn');
+          void supabase.rpc('log_activity', { p_action: 'Signed in' }).then(() => undefined);
+        }
         setRemoteMe({ kind: p.role as Kind, id: p.id, name: p.name, email: p.email ?? '', phone: p.phone ?? undefined, pending: p.pending });
       } catch (e) {
         bootedFor.current = null;
@@ -328,6 +333,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(async (email: string, password: string) => {
+    sessionStorage.setItem('evoluzSigningIn', '1');
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (error || !data.user) return false;
     // hold the app in its loading state until the profile and data arrive, so it never bounces back
@@ -336,6 +342,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loginWithZoho = useCallback(async () => {
+    sessionStorage.setItem('evoluzSigningIn', '1');
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'custom:evoluzacademy' as never,
       options: { redirectTo: `${window.location.origin}/login` },
@@ -344,6 +351,8 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    // sent before signing out so it still carries this person's token
+    void supabase.rpc('log_activity', { p_action: 'Signed out' }).then(() => undefined);
     void supabase.auth.signOut({ scope: 'local' });
     setModal(null);
   }, []);
