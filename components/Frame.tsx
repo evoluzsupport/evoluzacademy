@@ -32,6 +32,7 @@ const NAV: Record<Kind, { workspace: NavItem[]; insights: NavItem[]; assigned?: 
     insights: [
       { href: '/analytics', label: 'Analytics', icon: '◔' },
       { href: '/users', label: 'Users', icon: '⚿' },
+      { href: '/audit-logs', label: 'Audit Logs', icon: '≡' },
     ],
     adminOnly: [
       { href: '/assessments', label: 'Assessments', icon: '✎' },
